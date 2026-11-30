@@ -1,5 +1,6 @@
 import express from 'express'
 import { PORT } from './config.js'
+import { UserRepository } from './user-repository.js'
 const app = express()
 // creando servidor
 
@@ -10,7 +11,18 @@ app.get('/', (req, res) => {
 
 // endpoint para login, register y logout
 app.post('/login', (req, res) => {})
-app.post('/register', (req, res) => {})
+app.post('/register', (req, res) => {
+  const { username, password } = req.body // cuerpo de la peticion, lo que vamos a querer recuperar
+  console.log(req.body)
+
+  try {
+    const id = UserRepository.create({ username, password })
+    res.send({ id })
+  } catch (error) {
+    // no es buena idea enviar el error completo al cliente
+    res.status(400).send({ error: error.message })
+  }
+})
 app.post('/logout', (req, res) => {})
 
 // ruta protegida, solo se puede acceder si el usuario esta logueado
