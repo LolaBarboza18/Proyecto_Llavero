@@ -1,6 +1,7 @@
 import crypto from 'crypto' // importamos crypto para generar ids aleatorios
 import DBlocal from 'db-local' // importamos una base de datos local
 const { Schema } = DBlocal({ path: './db' }) // carpeta con todos los archivos de la base de datos
+import argon2 from 'argon2'
 
 // schema de usuario, con id, username y password
 const User = Schema('User', {
@@ -11,7 +12,7 @@ const User = Schema('User', {
 
 // exportamos clase para crear y loguear usuarios, con metodos estaticos create y login
 export class UserRepository {
-  static create ({ username, password }) {
+  static async create ({ username, password }) {
     // validaciones de username (se podria usar zod pero seria otra dependencia)
     if (typeof username !== 'string') throw new Error('username must be a string')
     if (username.length < 3) throw new Error('username must be at least 3 characters long')
@@ -32,11 +33,21 @@ export class UserRepository {
     if (user) throw new Error('username already exists')
 
     const id = crypto.randomUUID()
+    const hash = await argon2.hash(password, {
+      type: argon2.argon2id,
+      memoryCost: 64536,
+      timeCost: 3, // 3 iteraciones
+      parallelism: 1
+    })
+    console.log('Hash:', hash)
+
+    const isValid = await argon2.verify(hash, password)
+    console.log('Password Is Valid:', isValid)
 
     User.create({
       _id: id,
       username,
-      password
+      hash
     }).save()
 
     return id
